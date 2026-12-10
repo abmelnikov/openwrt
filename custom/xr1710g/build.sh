@@ -115,7 +115,9 @@ offset=$(fdtget -tu "$image" "/images/$rootfs_node" data-position)
 size=$(fdtget -tu "$image" "/images/$rootfs_node" data-size)
 [[ $offset =~ ^[0-9]+$ && $size =~ ^[0-9]+$ ]] || fail 'Unexpected external FIT data layout'
 dd if="$image" of="$RUN_DIR/rootfs.squashfs" iflag=skip_bytes,count_bytes skip="$offset" count="$size" status=none
-unsquashfs -no-progress -d "$RUN_DIR/rootfs-check" "$RUN_DIR/rootfs.squashfs"
+# /dev/console is a device inode; an unprivileged verifier cannot recreate it.
+# Exclude only that runtime node, keeping extraction errors for other files fatal.
+unsquashfs -no-progress -excludes -d "$RUN_DIR/rootfs-check" "$RUN_DIR/rootfs.squashfs" dev/console
 bbconfig=$(find build_dir -path '*/busybox-*/.config' -print -quit)
 [[ -s $bbconfig ]] || fail 'BusyBox build configuration is missing'
 staging_dir/host/bin/apk --root "$RUN_DIR/rootfs-check" query --no-network \
