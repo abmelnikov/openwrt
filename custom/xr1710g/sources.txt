@@ -1,0 +1,7 @@
+OpenWrt https://github.com/akorshun/openwrt.git
+OpenWrt-base 1ee4f831192b98401949541ae0668f60dbe830c9
+OpenWrt-upstream-branch main-gemtek-xr1710g-next
+LuCI-NPU https://github.com/rchen14b/luci-app-airoha-npu.git
+LuCI-NPU-commit 561263eb624912cd427f3f4a09f3994a76f2ec6a
+LuCI-NPU-import Makefile LICENSE htdocs root po (root package only)
+Feeds pinned in feeds.conf.default at/before 2026-12-04T19:39:31+03:00

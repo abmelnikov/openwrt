@@ -35,4 +35,7 @@ git-src
 .cproject
 .ccache
 .sccache
+/artifacts-xr1710g/
+/.xr1710g-build.lock
+/custom/xr1710g/__pycache__/
 .vscode*
