@@ -27,6 +27,7 @@ class ImageChecks(unittest.TestCase):
             'usr/share/rpcd/acl.d/luci-app-airoha-npu.json': b'{"acl": {}}',
             'www/luci-static/resources/view/airoha_npu/status.js': b"'require view';\n",
             'etc/apk/keys/public-key.pem': b'public-key-fixture',
+            'etc/config/firewall': b"config defaults\n option flow_offloading '1'\n option flow_offloading_hw '1'\n",
         }
         for name, content in payload.items():
             path = self.root / name
@@ -45,7 +46,8 @@ class ImageChecks(unittest.TestCase):
         self.packages.write_text(json.dumps([{'name': name} for name in (
             'busybox', 'luci-app-airoha-npu', 'kmod-phy-realtek', 'rtl826x-firmware',
             'kmod-mt7996e', 'kmod-mt7996-firmware', 'airoha-en7581-mt7996-npu-firmware',
-            'kmod-hwmon-nct7802', 'fitblk')]))
+            'kmod-hwmon-nct7802', 'fitblk', 'kmod-nft-tproxy', 'kmod-tun',
+            'kmod-nft-offload')]))
 
     def verify(self):
         verification.verify(self.root, self.kernel, self.busybox, self.key, self.packages)
@@ -57,6 +59,29 @@ class ImageChecks(unittest.TestCase):
 
     def test_valid_image_and_absolute_symlink(self):
         self.verify()
+
+    def test_requested_modules_must_be_installed(self):
+        packages = json.loads(self.packages.read_text())
+        for missing in ('kmod-nft-tproxy', 'kmod-tun'):
+            with self.subTest(package=missing):
+                self.packages.write_text(json.dumps([p for p in packages if p['name'] != missing]))
+                with self.assertRaisesRegex(ValueError, missing):
+                    self.verify()
+
+    def test_both_offload_flags_must_be_enabled(self):
+        config = self.root / 'etc/config/firewall'
+        valid = config.read_text()
+        for name in ('flow_offloading', 'flow_offloading_hw'):
+            with self.subTest(option=name):
+                config.write_text(valid.replace(f"{name} '1'", f"{name} '0'"))
+                with self.assertRaisesRegex(ValueError, 'offloading'):
+                    self.verify()
+
+    def test_offload_flags_in_a_zone_are_not_defaults(self):
+        (self.root / 'etc/config/firewall').write_text(
+            "config defaults\nconfig zone\n option flow_offloading 1\n option flow_offloading_hw 1\n")
+        with self.assertRaisesRegex(ValueError, 'offloading'):
+            self.verify()
 
     def test_missing_busybox_applet(self):
         self.busybox.write_text('# CONFIG_DEVMEM is not set\n')

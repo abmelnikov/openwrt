@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path, PurePosixPath
+import shlex
 import sys
 
 
@@ -58,8 +59,19 @@ def verify(root, kernel_config, busybox_config, public_key, packages_json):
     installed = {package['name'] for package in packages}
     required = {'busybox', 'luci-app-airoha-npu', 'kmod-phy-realtek', 'rtl826x-firmware',
                 'kmod-mt7996e', 'kmod-mt7996-firmware', 'airoha-en7581-mt7996-npu-firmware',
-                'kmod-hwmon-nct7802', 'fitblk'}
+                'kmod-hwmon-nct7802', 'fitblk', 'kmod-nft-tproxy', 'kmod-tun',
+                'kmod-nft-offload'}
     require(required <= installed, f'Missing image packages: {sorted(required - installed)}')
+    defaults = {}
+    in_defaults = False
+    for line in (root / 'etc/config/firewall').read_text().splitlines():
+        fields = shlex.split(line, comments=True)
+        if fields and fields[0] == 'config':
+            in_defaults = fields[1:2] == ['defaults']
+        elif in_defaults and len(fields) == 3 and fields[0] == 'option':
+            defaults[fields[1]] = fields[2]
+    require(defaults.get('flow_offloading') == '1' and defaults.get('flow_offloading_hw') == '1',
+            'Software and hardware offloading must default to 1')
 
 
 if __name__ == '__main__':

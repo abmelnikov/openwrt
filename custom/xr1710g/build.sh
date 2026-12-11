@@ -150,7 +150,7 @@ count=$(find "$pkg" -maxdepth 1 -name 'kmod-*.apk' | wc -l)
 staging_dir/host/bin/apk --keys-dir "$RUN_DIR/rootfs-check/etc/apk/keys" verify "$pkg/packages.adb"
 find "$pkg" -maxdepth 1 -name '*.apk' -printf '%f\n' | sort > "$RUN_DIR/kmods.txt"
 find logs -name error.txt -print -exec cat '{}' \; > "$RUN_DIR/kmods-failed.txt"
-tar -C "$TARGET_DIR" -czf "$RUN_DIR/openwrt-airoha-an7581-${DEVICE}-kmods.tar.gz" packages
+tar -C "$TARGET_DIR" -czf "$RUN_DIR/openwrt-airoha-an7581-${DEVICE}-kmods.tar.gz" packages -C "$RUN_DIR" public-key.pem
 find build_dir -name .vermagic -exec cat '{}' \; > "$RUN_DIR/vermagic.txt"
 cat > "$RUN_DIR/README.txt" <<'NOTICE'
 XR1710G custom build: devmem + rchen14b LuCI NPU panel.
