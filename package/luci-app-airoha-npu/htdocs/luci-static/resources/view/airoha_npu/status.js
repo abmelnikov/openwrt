@@ -294,7 +294,7 @@ function renderFeDiagram(fe, ti, st) {
 // whichever governor is running: the direct write goes behind cpufreq's back,
 // so the governor says nothing about whether it happened.
 function freqBarState(hw, min, max, pll) {
-	var oc = pll>0 && (pll*1000)>max;
+	var oc = max>0 && pll>0 && (pll*1000)>max;
 	return { freq: oc ? pll*1000 : Math.min(hw,max), max: oc ? pll*1000 : max, oc: oc };
 }
 
@@ -304,12 +304,13 @@ function freqBarPct(s, min) {
 }
 
 function freqBarLabel(s, pll) {
+	if (!s.max && pll>0) return pll+' MHz (PLL; '+_('CPUFreq unavailable')+')';
 	return s.oc ? (pll+' MHz (OC)') : fmtFreq(s.freq);
 }
 
 function renderFreqBar(hw, min, max, pll) {
-	if (!max) return E('span',{},_('N/A'));
 	var s = freqBarState(hw,min,max,pll);
+	if (!max) return E('span',{'id':'airoha-npu-freq-value'},freqBarLabel(s,pll));
 
 	// The reading sits above the bar rather than on top of it: a label
 	// overlaying the track covers both the filled and the empty part, and no
