@@ -47,7 +47,7 @@ verify_feeds() {
   done < feeds.conf.default
 }
 prepare_keys() {
-  local keydir keypath
+  local keydir
   keydir=${KEY_DIR:-$(dirname "$TOP")/xr1710g-private-keys}
   mkdir -p "$keydir"
   keydir=$(cd "$keydir" && pwd)
@@ -57,13 +57,19 @@ prepare_keys() {
     (umask 077; openssl ecparam -name prime256v1 -genkey -noout -out "$keydir/private-key.pem")
   fi
   openssl pkey -in "$keydir/private-key.pem" -pubout -out "$keydir/public-key.pem"
-  for keypath in private-key.pem public-key.pem; do
-    if [[ -e $keypath || -L $keypath ]]; then
-      [[ -L $keypath && $(readlink -f "$keypath") == "$keydir/$keypath" ]] || fail "Existing $keypath points elsewhere; preserve it before proceeding"
-    else
-      ln -s "$keydir/$keypath" "$keypath"
-    fi
-  done
+  if [[ -e private-key.pem || -L private-key.pem ]]; then
+    [[ -L private-key.pem && $(readlink -f private-key.pem) == "$keydir/private-key.pem" ]] || fail 'Existing private-key.pem points elsewhere; preserve it before proceeding'
+  else
+    ln -s "$keydir/private-key.pem" private-key.pem
+  fi
+  if [[ -L public-key.pem ]]; then
+    [[ $(readlink -f public-key.pem) == "$keydir/public-key.pem" ]] || fail 'Existing public-key.pem points elsewhere'
+  elif [[ -e public-key.pem ]]; then
+    cmp -s public-key.pem "$keydir/public-key.pem" || fail 'Existing public-key.pem belongs to a different signing key'
+  fi
+  # base-files preserves symlinks: ship the public key bytes, never a host path.
+  cp "$keydir/public-key.pem" public-key.pem.new
+  mv -f public-key.pem.new public-key.pem
 }
 
 [[ $(id -u) != 0 ]] || fail 'Run as the normal builder user'

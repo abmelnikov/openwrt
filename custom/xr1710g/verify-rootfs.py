@@ -50,7 +50,8 @@ def verify(root, kernel_config, busybox_config, public_key, packages_json):
     for path in ('usr/share/luci/menu.d/luci-app-airoha-npu.json', 'usr/share/rpcd/acl.d/luci-app-airoha-npu.json'):
         require(bool(json.loads((root / path).read_text())), f'Invalid or empty JSON: {path}')
     require((root / 'www/luci-static/resources/view/airoha_npu/status.js').stat().st_size > 0, 'LuCI view is missing')
-    require((root / 'etc/apk/keys/public-key.pem').read_bytes() == public_key.read_bytes(), 'Image does not trust this build key')
+    image_key = resolve_in_root(root, 'etc/apk/keys/public-key.pem')
+    require(image_key.read_bytes() == public_key.read_bytes(), 'Image does not trust this build key')
     packages = json.loads(packages_json.read_text())
     if isinstance(packages, dict):
         packages = packages['packages']

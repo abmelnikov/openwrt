@@ -73,6 +73,13 @@ class ImageChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'trust'):
             self.verify()
 
+    def test_trusted_key_must_not_resolve_on_build_host(self):
+        image_key = self.root / 'etc/apk/keys/public-key.pem'
+        image_key.unlink()
+        image_key.symlink_to(self.key)
+        with self.assertRaises(FileNotFoundError):
+            self.verify()
+
     def test_bad_acl(self):
         (self.root / 'usr/share/rpcd/acl.d/luci-app-airoha-npu.json').write_text('not json')
         with self.assertRaises(json.JSONDecodeError):
@@ -93,6 +100,33 @@ class ImageChecks(unittest.TestCase):
 
 @unittest.skipUnless(os.name == 'posix', 'Config gate needs Bash')
 class ConfigChecks(unittest.TestCase):
+    def test_public_key_is_copied_and_legacy_symlink_is_replaced(self):
+        source = (HERE / 'build.sh').read_text()
+        start = source.index('prepare_keys() {')
+        end = source.index('\n}\n', start) + 3
+        with tempfile.TemporaryDirectory() as temporary:
+            top = Path(temporary) / 'source'
+            top.mkdir()
+            keys = Path(temporary) / 'keys'
+            script = 'set -e\nfail() { echo "$*" >&2; exit 1; }\n' + source[start:end] + '''
+cd "$TOP"
+prepare_keys
+test -L private-key.pem
+test ! -L public-key.pem
+cmp public-key.pem "$KEY_DIR/public-key.pem"
+before=$(sha256sum "$KEY_DIR/private-key.pem")
+rm public-key.pem
+ln -s "$KEY_DIR/public-key.pem" public-key.pem
+prepare_keys
+test ! -L public-key.pem
+cmp public-key.pem "$KEY_DIR/public-key.pem"
+test "$before" = "$(sha256sum "$KEY_DIR/private-key.pem")"
+'''
+            result = subprocess.run(['bash', '-c', script],
+                                    env={**os.environ, 'TOP': str(top), 'KEY_DIR': str(keys)},
+                                    capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr.decode())
+
     def test_defconfig_must_preserve_devmem_and_single_device(self):
         deps = ('u-boot-an7581_gemtek_xr1710g', 'kmod-phy-realtek', 'rtl826x-firmware',
                 'kmod-mt7996e', 'kmod-mt7996-firmware', 'airoha-en7581-mt7996-npu-firmware',
