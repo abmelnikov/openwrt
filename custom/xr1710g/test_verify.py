@@ -47,7 +47,7 @@ class ImageChecks(unittest.TestCase):
             'busybox', 'luci-app-airoha-npu', 'kmod-phy-realtek', 'rtl826x-firmware',
             'kmod-mt7996e', 'kmod-mt7996-firmware', 'airoha-en7581-mt7996-npu-firmware',
             'kmod-hwmon-nct7802', 'fitblk', 'kmod-nft-tproxy', 'kmod-tun',
-            'kmod-nft-offload')]))
+            'kmod-nft-offload', 'kmod-nf-conntrack-netlink', 'kmod-ipt-ipset')]))
 
     def verify(self):
         verification.verify(self.root, self.kernel, self.busybox, self.key, self.packages)
@@ -62,7 +62,7 @@ class ImageChecks(unittest.TestCase):
 
     def test_requested_modules_must_be_installed(self):
         packages = json.loads(self.packages.read_text())
-        for missing in ('kmod-nft-tproxy', 'kmod-tun'):
+        for missing in ('kmod-nft-tproxy', 'kmod-tun', 'kmod-nf-conntrack-netlink', 'kmod-ipt-ipset'):
             with self.subTest(package=missing):
                 self.packages.write_text(json.dumps([p for p in packages if p['name'] != missing]))
                 with self.assertRaisesRegex(ValueError, missing):

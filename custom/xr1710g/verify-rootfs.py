@@ -60,7 +60,7 @@ def verify(root, kernel_config, busybox_config, public_key, packages_json):
     required = {'busybox', 'luci-app-airoha-npu', 'kmod-phy-realtek', 'rtl826x-firmware',
                 'kmod-mt7996e', 'kmod-mt7996-firmware', 'airoha-en7581-mt7996-npu-firmware',
                 'kmod-hwmon-nct7802', 'fitblk', 'kmod-nft-tproxy', 'kmod-tun',
-                'kmod-nft-offload'}
+                'kmod-nft-offload', 'kmod-nf-conntrack-netlink', 'kmod-ipt-ipset'}
     require(required <= installed, f'Missing image packages: {sorted(required - installed)}')
     defaults = {}
     in_defaults = False
